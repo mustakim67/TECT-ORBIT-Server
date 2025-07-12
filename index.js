@@ -25,6 +25,33 @@ const client = new MongoClient(uri, {
 
 async function run() {
     try {
+        const db = client.db('techOrbit');
+        const userCollection = db.collection('users');
+
+        app.post('/users', async (req, res) => {
+            const email = req.body.email;
+            const userExist = await userCollection.findOne({ email });
+
+            if (userExist) {
+                // Update last_log_in for existing user
+                await userCollection.updateOne(
+                    { email },
+                    { $set: { last_log_in: new Date() } }
+                );
+                return res.status(200).json({ message: 'User exists. Login time updated.' });
+            }
+
+            // Create new user with last_log_in
+            const user = {
+                ...req.body,
+                created_at: new Date(),
+                last_log_in: new Date(),
+                role: req.body.role || 'user' // set default role
+            };
+
+            const result = await userCollection.insertOne(user);
+            res.status(201).json({ message: 'New user created', result });
+        });
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
