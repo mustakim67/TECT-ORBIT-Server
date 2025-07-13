@@ -28,6 +28,7 @@ async function run() {
         const db = client.db('techOrbit');
         const userCollection = db.collection('users');
 
+        //Create User On Database
         app.post('/users', async (req, res) => {
             const email = req.body.email;
             const userExist = await userCollection.findOne({ email });
@@ -52,6 +53,24 @@ async function run() {
             const result = await userCollection.insertOne(user);
             res.status(201).json({ message: 'New user created', result });
         });
+
+
+
+        //Verified users
+        app.post('/users/verified', async (req, res) => {
+            const { email, verifiedAt } = req.body;
+            const result = await usersCollection.updateOne(
+                { email },
+                {
+                    $set: {
+                        isSubscribed: true,
+                        verifiedAt: verifiedAt || new Date()
+                    }
+                }
+            );
+            res.send(result);
+        });
+
         // Send a ping to confirm a successful connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
