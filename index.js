@@ -1,4 +1,4 @@
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion,ObjectId } = require('mongodb');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
@@ -91,7 +91,7 @@ async function run() {
             try {
                 const paymentIntent = await stripe.paymentIntents.create({
                     amount: Math.round(price * 100), // convert to cents
-                    currency: 'usd', // or your currency
+                    currency: 'usd',
                     payment_method_types: ['card'],
                 });
 
@@ -110,6 +110,48 @@ async function run() {
                 price: 199, // you can make this dynamic if needed
             });
         });
+
+
+
+        const productsCollection = db.collection('products');
+        // Add Product (Create)
+        app.post('/products', async (req, res) => {
+            try {
+                const product = req.body;
+                const result = await productsCollection.insertOne(product);
+                res.status(201).json({ success: true, result });
+            } catch (error) {
+                console.error('Error saving product:', error);
+                res.status(500).json({ success: false, error: 'Failed to save product' });
+            }
+        });
+
+        // Get All Products
+        app.get('/products', async (req, res) => {
+            try {
+                const products = await productsCollection.find().sort({ createdAt: -1 }).toArray();
+                res.json(products);
+            } catch (err) {
+                console.error('Error fetching products:', err);
+                res.status(500).json({ error: 'Failed to fetch products' });
+            }
+        });
+
+        // Get all products for a user
+        app.get('/products/user/:email', async (req, res) => {
+            const { email } = req.params;
+            const products = await productsCollection.find({ 'owner.email': email }).toArray();
+            res.send(products);
+        });
+
+        // Delete a product
+        app.delete('/products/:id', async (req, res) => {
+            const id = req.params.id;
+            const result = await productsCollection.deleteOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
+
+       
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
