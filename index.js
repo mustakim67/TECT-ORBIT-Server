@@ -1,4 +1,4 @@
-const { MongoClient, ServerApiVersion,ObjectId } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
@@ -151,7 +151,27 @@ async function run() {
             res.send(result);
         });
 
-       
+        // Get product by ID
+        app.get('/products/:id', async (req, res) => {
+            const { id } = req.params;
+            const product = await productsCollection.findOne({ _id: new ObjectId(id) });
+            res.send(product);
+        });
+
+        // Update product by ID
+        app.patch('/products/:id', async (req, res) => {
+            const { id } = req.params;
+            const updatedData = req.body;
+
+            const result = await productsCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: updatedData }
+            );
+
+            res.send(result);
+        });
+
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
