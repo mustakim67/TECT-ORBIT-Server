@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const PORT = process.env.PORT || 5000;
 dotenv.config();
+const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
 const app = express();
 
@@ -25,10 +26,11 @@ const client = new MongoClient(uri, {
 
 async function run() {
     try {
+        await client.connect(); // Connect to MongoDB before handling requests
         const db = client.db('techOrbit');
         const userCollection = db.collection('users');
 
-        //Create User On Database
+        // Create User On Database
         app.post('/users', async (req, res) => {
             const email = req.body.email;
             const userExist = await userCollection.findOne({ email });
@@ -47,36 +49,75 @@ async function run() {
                 ...req.body,
                 created_at: new Date(),
                 last_log_in: new Date(),
-                role: req.body.role || 'user' // set default role
+                role: req.body.role || 'user'
             };
 
             const result = await userCollection.insertOne(user);
             res.status(201).json({ message: 'New user created', result });
         });
 
-
-
-        //Verified users
+        // Update Verified Status and Subscription
         app.post('/users/verified', async (req, res) => {
-            const { email, verifiedAt } = req.body;
-            const result = await usersCollection.updateOne(
-                { email },
-                {
-                    $set: {
-                        isSubscribed: true,
-                        verifiedAt: verifiedAt || new Date()
-                    }
+            try {
+                const { email, verifiedAt } = req.body;
+                if (!email) {
+                    return res.status(400).json({ error: 'Email is required' });
                 }
-            );
-            res.send(result);
+                const result = await userCollection.updateOne(
+                    { email },
+                    {
+                        $set: {
+                            isSubscribed: true,
+                            verifiedAt: verifiedAt || new Date()
+                        }
+                    }
+                );
+                res.json({ success: true, result });
+            } catch (error) {
+                console.error('Error updating verified status:', error);
+                res.status(500).json({ error: 'Internal server error' });
+            }
         });
 
-        // Send a ping to confirm a successful connection
+
+        //Payment Intents
+        app.post('/create-payment-intent', async (req, res) => {
+            const { price } = req.body;
+
+            if (!price || price <= 0) {
+                return res.status(400).send({ error: 'Invalid price' });
+            }
+
+            try {
+                const paymentIntent = await stripe.paymentIntents.create({
+                    amount: Math.round(price * 100), // convert to cents
+                    currency: 'usd', // or your currency
+                    payment_method_types: ['card'],
+                });
+
+                res.send({ clientSecret: paymentIntent.client_secret });
+            } catch (error) {
+                console.error('Stripe create payment intent error:', error);
+                res.status(500).send({ error: error.message });
+            }
+        });
+
+        app.get('/users/verified/:email', async (req, res) => {
+            const email = req.params.email;
+            const user = await userCollection.findOne({ email });
+            res.send({
+                isSubscribed: user?.isSubscribed || false,
+                price: 199, // you can make this dynamic if needed
+            });
+        });
+        // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
-        console.log("Pinged your deployment. You successfully connected to MongoDB!");
-    } finally {
+        console.log("Pinged your deployment. Successfully connected to MongoDB!");
+    } catch (err) {
+        console.error('MongoDB connection error:', err);
     }
 }
+
 run().catch(console.dir);
 
 
@@ -87,5 +128,5 @@ app.get('/', (req, res) => {
 
 
 app.listen(PORT, () => {
-    console.log(` Server is running on port ${PORT}`);
+    console.log(`Server is running on port ${PORT}`);
 });
