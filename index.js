@@ -117,7 +117,12 @@ async function run() {
         // Add Product (Create)
         app.post('/products', async (req, res) => {
             try {
-                const product = req.body;
+                const product = {
+                    ...req.body,
+                    createdAt: new Date(),
+                    votes: []
+                };
+
                 const result = await productsCollection.insertOne(product);
                 res.status(201).json({ success: true, result });
             } catch (error) {
@@ -125,6 +130,7 @@ async function run() {
                 res.status(500).json({ success: false, error: 'Failed to save product' });
             }
         });
+
 
         // Get All Products - newest first
         app.get("/products", async (req, res) => {
@@ -151,12 +157,7 @@ async function run() {
             res.send(result);
         });
 
-        // Get product by ID
-        app.get('/products/:id', async (req, res) => {
-            const { id } = req.params;
-            const product = await productsCollection.findOne({ _id: new ObjectId(id) });
-            res.send(product);
-        });
+
 
         // Update product by ID
         app.patch('/products/:id', async (req, res) => {
@@ -209,6 +210,52 @@ async function run() {
             }
         });
 
+        //Get all featrured Products
+        app.get("/products/featured", async (req, res) => {
+            try {
+                const featuredProducts = await productsCollection
+                    .find({ featured: true, status: "accepted" })
+                    .sort({ createdAt: -1 })
+                    .limit(4)
+                    .toArray();
+
+                res.json(featuredProducts);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: "Failed to fetch featured products" });
+            }
+        });
+
+        //Get voted products
+        app.patch("/products/upvote/:id", async (req, res) => {
+            const { id } = req.params;
+            const { email } = req.body;
+
+            try {
+                const product = await productsCollection.findOne({ _id: new ObjectId(id) });
+
+                if (!product) return res.status(404).json({ error: "Product not found" });
+
+                if (product.owner.email === email) {
+                    return res.status(403).json({ error: "You cannot vote on your own product" });
+                }
+
+                if (product.votes?.includes(email)) {
+                    return res.status(400).json({ error: "Already voted" });
+                }
+
+                const updatedVotes = product.votes ? [...product.votes, email] : [email];
+
+                await productsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { votes: updatedVotes } }
+                );
+
+                res.status(200).json({ message: "Voted successfully" });
+            } catch (err) {
+                res.status(500).json({ error: "Failed to vote" });
+            }
+        });
 
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
