@@ -126,14 +126,14 @@ async function run() {
             }
         });
 
-        // Get All Products
-        app.get('/products', async (req, res) => {
+        // Get All Products - newest first
+        app.get("/products", async (req, res) => {
             try {
                 const products = await productsCollection.find().sort({ createdAt: -1 }).toArray();
                 res.json(products);
-            } catch (err) {
-                console.error('Error fetching products:', err);
-                res.status(500).json({ error: 'Failed to fetch products' });
+            } catch (error) {
+                console.error("Failed to fetch products:", error);
+                res.status(500).json({ error: "Failed to fetch products" });
             }
         });
 
@@ -169,6 +169,44 @@ async function run() {
             );
 
             res.send(result);
+        });
+
+
+        //Update product status
+        app.patch("/products/status/:id", async (req, res) => {
+            try {
+                const { id } = req.params;
+                const { status } = req.body;
+                const result = await productsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { status } }
+                );
+                if (result.modifiedCount === 0) {
+                    return res.status(404).json({ error: "Product not found or status not updated" });
+                }
+                res.sendStatus(200);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: "Failed to update status" });
+            }
+        });
+
+        //Mark as featured
+        app.patch("/products/featured/:id", async (req, res) => {
+            try {
+                const { id } = req.params;
+                const result = await productsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { featured: true } }
+                );
+                if (result.modifiedCount === 0) {
+                    return res.status(404).json({ error: "Product not found or not updated" });
+                }
+                res.sendStatus(200);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: "Failed to update featured status" });
+            }
         });
 
 
