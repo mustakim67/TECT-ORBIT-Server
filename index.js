@@ -257,6 +257,34 @@ async function run() {
             }
         });
 
+        // Get trending products
+        app.get("/products/trending", async (req, res) => {
+            try {
+                const trendingProducts = await productsCollection
+                    .aggregate([
+                        {
+                            $match: { status: "accepted" },
+                        },
+                        {
+                            $addFields: {
+                                voteCount: { $size: { $ifNull: ["$votes", []] } },
+                            },
+                        },
+                        {
+                            $sort: { voteCount: -1 },
+                        },
+                        { $limit: 6 }
+                    ])
+                    .toArray();
+
+                res.send(trendingProducts);
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: "Failed to fetch trending products" });
+            }
+        });
+
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
