@@ -284,7 +284,34 @@ async function run() {
             }
         });
 
+        //get all products to show
+        app.get("/products/all", async (req, res) => {
+            try {
+                const search = req.query.search || "";
+                const page = parseInt(req.query.page) || 1;
+                const limit = parseInt(req.query.limit) || 6;
+                const skip = (page - 1) * limit;
 
+                const query = {
+                    status: "accepted",
+                    tags: { $regex: search, $options: "i" }
+                };
+
+                const total = await productsCollection.countDocuments(query);
+
+                const result = await productsCollection
+                    .find(query)
+                    .sort({ createdAt: -1 })
+                    .skip(skip)
+                    .limit(limit)
+                    .toArray();
+
+                res.send({ products: result, total });
+            } catch (err) {
+                console.error(err);
+                res.status(500).json({ error: "Failed to fetch products" });
+            }
+        });
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
