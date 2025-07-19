@@ -312,6 +312,26 @@ async function run() {
                 res.status(500).json({ error: "Failed to fetch products" });
             }
         });
+
+
+        //Get Products by id
+        app.get("/products/:id", async (req, res) => {
+            try {
+                const id = req.params.id;
+
+                const product = await productsCollection.findOne({ _id: new ObjectId(id) });
+
+                if (!product) {
+                    return res.status(404).send({ error: "Product not found" });
+                }
+
+                res.send(product);
+            } catch (error) {
+                console.error("Error fetching product by ID:", error);
+                res.status(500).send({ error: "Internal server error" });
+            }
+        });
+       
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
