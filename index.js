@@ -368,6 +368,16 @@ async function run() {
             res.send(result);
         });
 
+        app.get("/reports", async (req, res) => {
+            try {
+                const reports = await reportsCollection.find().toArray();
+                res.send(reports);
+            } catch (err) {
+                console.error(err);
+                res.status(500).send({ message: "Failed to fetch reports" });
+            }
+        });
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
