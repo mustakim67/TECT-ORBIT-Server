@@ -331,7 +331,35 @@ async function run() {
                 res.status(500).send({ error: "Internal server error" });
             }
         });
-       
+
+        const reviewsCollection = db.collection("reviews");
+        // POST /reviews 
+        app.post("/reviews", async (req, res) => {
+            try {
+                const reviewData = req.body;
+                reviewData.createdAt = new Date();
+
+                const result = await reviewsCollection.insertOne(reviewData);
+                res.send({ message: "Review submitted successfully", insertedId: result.insertedId });
+            } catch (error) {
+                console.error(error);
+                res.status(500).send({ error: "Failed to submit review" });
+            }
+        });
+
+        // GET reviews
+        app.get("/reviews/:productId", async (req, res) => {
+            try {
+                const productId = req.params.productId;
+                const query = { productId: productId };
+                const reviews = await reviewsCollection.find(query).sort({ createdAt: -1 }).toArray();
+                res.send(reviews);
+            } catch (error) {
+                console.error(error);
+                res.status(500).send({ error: "Failed to fetch reviews" });
+            }
+        });
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
