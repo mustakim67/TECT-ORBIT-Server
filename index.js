@@ -360,6 +360,14 @@ async function run() {
             }
         });
 
+        const reportsCollection = db.collection("reports");
+        //post reports in reports colelctions
+        app.post("/reports", async (req, res) => {
+            const report = req.body;
+            const result = await reportsCollection.insertOne({ ...report, reportedAt: new Date() });
+            res.send(result);
+        });
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
