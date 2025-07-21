@@ -1,6 +1,7 @@
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const express = require('express');
 const cors = require('cors');
+const admin = require("firebase-admin");
 const dotenv = require('dotenv');
 const PORT = process.env.PORT || 5000;
 dotenv.config();
@@ -12,6 +13,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+
+//firebase sdk
+const serviceAccount = require('./serviceAccountKey.json');
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
 
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.xqfap2z.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
@@ -52,7 +59,7 @@ async function run() {
 
 
         // Create User On Database
-        app.post('/users', async (req, res) => {
+        app.post('/users',verifyFBToken, async (req, res) => {
             const email = req.body.email;
             const userExist = await userCollection.findOne({ email });
 
@@ -78,7 +85,7 @@ async function run() {
         });
 
         //get all users
-        app.get("/users", async (req, res) => {
+        app.get("/users",verifyFBToken, async (req, res) => {
             try {
                 const users = await userCollection.find().toArray();
                 res.send(users);
