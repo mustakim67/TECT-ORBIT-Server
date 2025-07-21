@@ -66,6 +66,23 @@ async function run() {
             }
         });
 
+        // PATCH Update user role
+        app.patch("/users/:id", async (req, res) => {
+            const userId = req.params.id;
+            const { role } = req.body;
+
+            try {
+                const result = await userCollection.updateOne(
+                    { _id: new ObjectId(userId) },
+                    { $set: { role } }
+                );
+
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: "Failed to update user role" });
+            }
+        });
+
         // Update Verified Status and Subscription
         app.post('/users/verified', async (req, res) => {
             try {
