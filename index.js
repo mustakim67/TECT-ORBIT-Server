@@ -30,6 +30,27 @@ async function run() {
         const db = client.db('techOrbit');
         const userCollection = db.collection('users');
 
+
+        // Auth middleware
+        const verifyFBToken = async (req, res, next) => {
+            const authHeader = req.headers.authorization;
+            if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                return res.status(401).send({ message: 'Unauthorized Access' });
+            }
+
+            const token = authHeader.split(' ')[1];
+
+            try {
+                const decoded = await admin.auth().verifyIdToken(token);
+                req.decoded = decoded;
+                next();
+            } catch (error) {
+                return res.status(403).send({ message: 'Forbidden Access' });
+            }
+        };
+
+
+
         // Create User On Database
         app.post('/users', async (req, res) => {
             const email = req.body.email;
