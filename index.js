@@ -56,6 +56,16 @@ async function run() {
             res.status(201).json({ message: 'New user created', result });
         });
 
+        //get all users
+        app.get("/users", async (req, res) => {
+            try {
+                const users = await userCollection.find().toArray();
+                res.send(users);
+            } catch (error) {
+                res.status(500).send({ message: "Failed to fetch users" });
+            }
+        });
+
         // Update Verified Status and Subscription
         app.post('/users/verified', async (req, res) => {
             try {
