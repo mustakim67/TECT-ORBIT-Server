@@ -95,7 +95,7 @@ async function run() {
         });
 
         // PATCH Update user role
-        app.patch("/users/:id", async (req, res) => {
+        app.patch("/users/:id",verifyFBToken, async (req, res) => {
             const userId = req.params.id;
             const { role } = req.body;
 
@@ -112,7 +112,7 @@ async function run() {
         });
 
         // Update Verified Status and Subscription
-        app.post('/users/verified', async (req, res) => {
+        app.post('/users/verified',verifyFBToken, async (req, res) => {
             try {
                 const { email, verifiedAt } = req.body;
                 if (!email) {
@@ -136,7 +136,7 @@ async function run() {
 
 
         //Payment Intents
-        app.post('/create-payment-intent', async (req, res) => {
+        app.post('/create-payment-intent',verifyFBToken, async (req, res) => {
             const { price } = req.body;
 
             if (!price || price <= 0) {
@@ -157,7 +157,7 @@ async function run() {
             }
         });
 
-        app.get('/users/verified/:email', async (req, res) => {
+        app.get('/users/verified/:email',verifyFBToken, async (req, res) => {
             const email = req.params.email;
             const user = await userCollection.findOne({ email });
             res.send({
@@ -188,7 +188,7 @@ async function run() {
 
 
         // Get All Products - newest first
-        app.get("/products", async (req, res) => {
+        app.get("/products",verifyFBToken, async (req, res) => {
             try {
                 const products = await productsCollection.find().sort({ createdAt: -1 }).toArray();
                 res.json(products);
@@ -199,14 +199,14 @@ async function run() {
         });
 
         // Get all products for a user
-        app.get('/products/user/:email', async (req, res) => {
+        app.get('/products/user/:email',verifyFBToken, async (req, res) => {
             const { email } = req.params;
             const products = await productsCollection.find({ 'owner.email': email }).toArray();
             res.send(products);
         });
 
         // Delete a product
-        app.delete('/products/:id', async (req, res) => {
+        app.delete('/products/:id',verifyFBToken, async (req, res) => {
             const id = req.params.id;
             const result = await productsCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
@@ -215,7 +215,7 @@ async function run() {
 
 
         // Update product by ID
-        app.patch('/products/:id', async (req, res) => {
+        app.patch('/products/:id',verifyFBToken, async (req, res) => {
             const { id } = req.params;
             const updatedData = req.body;
 
@@ -229,7 +229,7 @@ async function run() {
 
 
         //Update product status
-        app.patch("/products/status/:id", async (req, res) => {
+        app.patch("/products/status/:id",verifyFBToken, async (req, res) => {
             try {
                 const { id } = req.params;
                 const { status } = req.body;
@@ -248,7 +248,7 @@ async function run() {
         });
 
         //Mark as featured
-        app.patch("/products/featured/:id", async (req, res) => {
+        app.patch("/products/featured/:id",verifyFBToken, async (req, res) => {
             try {
                 const { id } = req.params;
                 const result = await productsCollection.updateOne(
@@ -282,7 +282,7 @@ async function run() {
         });
 
         //Get voted products
-        app.patch("/products/upvote/:id", async (req, res) => {
+        app.patch("/products/upvote/:id",verifyFBToken, async (req, res) => {
             const { id } = req.params;
             const { email } = req.body;
 
@@ -370,7 +370,7 @@ async function run() {
 
 
         //Get Products by id
-        app.get("/products/:id", async (req, res) => {
+        app.get("/products/:id",verifyFBToken, async (req, res) => {
             try {
                 const id = req.params.id;
 
@@ -389,7 +389,7 @@ async function run() {
 
         const reviewsCollection = db.collection("reviews");
         // POST /reviews 
-        app.post("/reviews", async (req, res) => {
+        app.post("/reviews",verifyFBToken, async (req, res) => {
             try {
                 const reviewData = req.body;
                 reviewData.createdAt = new Date();
@@ -403,7 +403,7 @@ async function run() {
         });
 
         // GET reviews
-        app.get("/reviews/:productId", async (req, res) => {
+        app.get("/reviews/:productId",verifyFBToken, async (req, res) => {
             try {
                 const productId = req.params.productId;
                 const query = { productId: productId };
@@ -417,13 +417,13 @@ async function run() {
 
         const reportsCollection = db.collection("reports");
         //post reports in reports colelctions
-        app.post("/reports", async (req, res) => {
+        app.post("/reports",verifyFBToken, async (req, res) => {
             const report = req.body;
             const result = await reportsCollection.insertOne({ ...report, reportedAt: new Date() });
             res.send(result);
         });
 
-        app.get("/reports", async (req, res) => {
+        app.get("/reports",verifyFBToken, async (req, res) => {
             try {
                 const reports = await reportsCollection.find().toArray();
                 res.send(reports);
@@ -435,7 +435,7 @@ async function run() {
 
 
         //delete report from report collection
-        app.delete("/reports/:id", async (req, res) => {
+        app.delete("/reports/:id", verifyFBToken,async (req, res) => {
             const id = req.params.id;
             const result = await reportsCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
