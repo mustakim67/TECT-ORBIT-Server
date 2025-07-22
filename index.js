@@ -58,6 +58,20 @@ async function run() {
 
 
 
+        //Admin verify middleware
+        const verifyAdmin = async (req, res, next) => {
+            const email = req.decoded.email;
+            const query = { email };
+            const user = await userCollection.findOne(query);
+            console.log(user, user.role)
+            if (!user || user.role !== 'admin') {
+                return res.status(403).send({ message: 'Forbidden Access' })
+            }
+            next();
+        }
+
+
+
         // Create User On Database
         app.post('/users', verifyFBToken, async (req, res) => {
             const email = req.body.email;
@@ -85,7 +99,7 @@ async function run() {
         });
 
         //get all users
-        app.get("/users", verifyFBToken, async (req, res) => {
+        app.get("/users", verifyFBToken,verifyAdmin, async (req, res) => {
             try {
                 const users = await userCollection.find().toArray();
                 res.send(users);
@@ -95,7 +109,7 @@ async function run() {
         });
 
         // PATCH Update user role
-        app.patch("/users/:id", verifyFBToken, async (req, res) => {
+        app.patch("/users/:id", verifyFBToken,verifyAdmin, async (req, res) => {
             const userId = req.params.id;
             const { role } = req.body;
 
