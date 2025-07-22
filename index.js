@@ -478,7 +478,7 @@ async function run() {
         //Coupon Collections
         const coupons = db.collection('coupons');
         // Add new coupon
-        app.post('/coupons', async (req, res) => {
+        app.post('/coupons',verifyFBToken,verifyAdmin, async (req, res) => {
             const coupon = req.body;
             try {
                 const result = await coupons.insertOne({
@@ -492,7 +492,7 @@ async function run() {
         });
 
         // Get all coupons
-        app.get('/coupons', async (req, res) => {
+        app.get('/coupons',verifyFBToken,verifyAdmin, async (req, res) => {
             try {
                 const allCoupons = await coupons.find().sort({ createdAt: -1 }).toArray();
                 res.json(allCoupons);
@@ -502,7 +502,7 @@ async function run() {
         });
 
         // update coupons
-        app.put('/coupons/:id', async (req, res) => {
+        app.put('/coupons/:id',verifyFBToken,verifyAdmin, async (req, res) => {
             const { id } = req.params;
             const updatedData = req.body;
 
@@ -518,7 +518,7 @@ async function run() {
         });
 
         // DELETE coupons
-        app.delete('/coupons/:id', async (req, res) => {
+        app.delete('/coupons/:id',verifyFBToken,verifyAdmin, async (req, res) => {
             const { id } = req.params;
 
             try {
@@ -526,6 +526,19 @@ async function run() {
                 res.send(result);
             } catch (error) {
                 res.status(500).send({ message: 'Failed to delete coupon' });
+            }
+        });
+
+        // GET all non-expired coupons
+        app.get('/coupons/valid-coupons', async (req, res) => {
+            const currentDate = new Date().toISOString().split("T")[0]; 
+            try {
+                const coupons = await db.collection('coupons').find({
+                    expiry: { $gte: currentDate }
+                }).toArray();
+                res.send(coupons);
+            } catch (error) {
+                res.status(500).send({ message: "Failed to fetch valid coupons" });
             }
         });
 
