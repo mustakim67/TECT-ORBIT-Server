@@ -70,6 +70,18 @@ async function run() {
             next();
         }
 
+        //Moderator verify middleware
+        const verifyModerator = async (req, res, next) => {
+            const email = req.decoded.email;
+            const query = { email };
+            const user = await userCollection.findOne(query);
+            console.log(user, user.role)
+            if (!user || user.role !== 'moderator') {
+                return res.status(403).send({ message: 'Forbidden Access' })
+            }
+            next();
+        }
+
 
 
         // Create User On Database
@@ -270,7 +282,7 @@ async function run() {
         });
 
         //Mark as featured
-        app.patch("/products/featured/:id", verifyFBToken, async (req, res) => {
+        app.patch("/products/featured/:id", verifyFBToken,verifyModerator, async (req, res) => {
             try {
                 const { id } = req.params;
                 const result = await productsCollection.updateOne(
@@ -439,13 +451,13 @@ async function run() {
 
         const reportsCollection = db.collection("reports");
         //post reports in reports colelctions
-        app.post("/reports", verifyFBToken, async (req, res) => {
+        app.post("/reports", verifyFBToken,verifyModerator, async (req, res) => {
             const report = req.body;
             const result = await reportsCollection.insertOne({ ...report, reportedAt: new Date() });
             res.send(result);
         });
 
-        app.get("/reports", verifyFBToken, async (req, res) => {
+        app.get("/reports", verifyFBToken,verifyModerator, async (req, res) => {
             try {
                 const reports = await reportsCollection.find().toArray();
                 res.send(reports);
@@ -457,7 +469,7 @@ async function run() {
 
 
         //delete report from report collection
-        app.delete("/reports/:id", verifyFBToken, async (req, res) => {
+        app.delete("/reports/:id", verifyFBToken,verifyModerator, async (req, res) => {
             const id = req.params.id;
             const result = await reportsCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
