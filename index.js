@@ -111,7 +111,7 @@ async function run() {
         });
 
         //get all users
-        app.get("/users", verifyFBToken,verifyAdmin, async (req, res) => {
+        app.get("/users", verifyFBToken, verifyAdmin, async (req, res) => {
             try {
                 const users = await userCollection.find().toArray();
                 res.send(users);
@@ -121,7 +121,7 @@ async function run() {
         });
 
         // PATCH Update user role
-        app.patch("/users/:id", verifyFBToken,verifyAdmin, async (req, res) => {
+        app.patch("/users/:id", verifyFBToken, verifyAdmin, async (req, res) => {
             const userId = req.params.id;
             const { role } = req.body;
 
@@ -282,7 +282,7 @@ async function run() {
         });
 
         //Mark as featured
-        app.patch("/products/featured/:id", verifyFBToken,verifyModerator, async (req, res) => {
+        app.patch("/products/featured/:id", verifyFBToken, verifyModerator, async (req, res) => {
             try {
                 const { id } = req.params;
                 const result = await productsCollection.updateOne(
@@ -451,13 +451,13 @@ async function run() {
 
         const reportsCollection = db.collection("reports");
         //post reports in reports colelctions
-        app.post("/reports", verifyFBToken,verifyModerator, async (req, res) => {
+        app.post("/reports", verifyFBToken, verifyModerator, async (req, res) => {
             const report = req.body;
             const result = await reportsCollection.insertOne({ ...report, reportedAt: new Date() });
             res.send(result);
         });
 
-        app.get("/reports", verifyFBToken,verifyModerator, async (req, res) => {
+        app.get("/reports", verifyFBToken, verifyModerator, async (req, res) => {
             try {
                 const reports = await reportsCollection.find().toArray();
                 res.send(reports);
@@ -469,10 +469,64 @@ async function run() {
 
 
         //delete report from report collection
-        app.delete("/reports/:id", verifyFBToken,verifyModerator, async (req, res) => {
+        app.delete("/reports/:id", verifyFBToken, verifyModerator, async (req, res) => {
             const id = req.params.id;
             const result = await reportsCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
+        });
+
+        //Coupon Collections
+        const coupons = db.collection('coupons');
+        // Add new coupon
+        app.post('/coupons', async (req, res) => {
+            const coupon = req.body;
+            try {
+                const result = await coupons.insertOne({
+                    ...coupon,
+                    createdAt: new Date()
+                });
+                res.status(201).json(result);
+            } catch (err) {
+                res.status(500).json({ message: 'Failed to add coupon', error: err });
+            }
+        });
+
+        // Get all coupons
+        app.get('/coupons', async (req, res) => {
+            try {
+                const allCoupons = await coupons.find().sort({ createdAt: -1 }).toArray();
+                res.json(allCoupons);
+            } catch (err) {
+                res.status(500).json({ message: 'Failed to fetch coupons' });
+            }
+        });
+
+        // update coupons
+        app.put('/coupons/:id', async (req, res) => {
+            const { id } = req.params;
+            const updatedData = req.body;
+
+            try {
+                const result = await db.collection('coupons').updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: updatedData }
+                );
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to update coupon' });
+            }
+        });
+
+        // DELETE coupons
+        app.delete('/coupons/:id', async (req, res) => {
+            const { id } = req.params;
+
+            try {
+                const result = await db.collection('coupons').deleteOne({ _id: new ObjectId(id) });
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to delete coupon' });
+            }
         });
 
         // Ping DB to confirm connection
