@@ -85,7 +85,7 @@ async function run() {
 
 
         // Create User On Database
-        app.post('/users', verifyFBToken, async (req, res) => {
+        app.post('/users', async (req, res) => {
             const email = req.body.email;
             const userExist = await userCollection.findOne({ email });
 
@@ -186,15 +186,34 @@ async function run() {
 
         //Payment Intents
         app.post('/create-payment-intent', verifyFBToken, async (req, res) => {
-            const { price } = req.body;
+            const { price, couponCode } = req.body;
 
             if (!price || price <= 0) {
                 return res.status(400).send({ error: 'Invalid price' });
             }
 
+            let finalPrice = price;
+
             try {
+                if (couponCode) {
+                    const coupon = await couponCollection.findOne({ code: couponCode });
+
+                    if (!coupon) {
+                        return res.status(400).send({ error: 'Invalid coupon code' });
+                    }
+
+                    const now = new Date();
+                    const expiry = new Date(coupon.expiry);
+                    if (expiry < now) {
+                        return res.status(400).send({ error: 'Coupon has expired' });
+                    }
+
+                    finalPrice = finalPrice - coupon.discount;
+                    if (finalPrice < 0) finalPrice = 0;
+                }
+
                 const paymentIntent = await stripe.paymentIntents.create({
-                    amount: Math.round(price * 100), // convert to cents
+                    amount: Math.round(finalPrice * 100),
                     currency: 'usd',
                     payment_method_types: ['card'],
                 });
