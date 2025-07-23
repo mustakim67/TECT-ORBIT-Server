@@ -119,6 +119,21 @@ async function run() {
                 res.status(500).send({ message: "Failed to fetch users" });
             }
         });
+        app.get('/users/subscription', verifyFBToken, async (req, res) => {
+            try {
+                const email = req.query.email;
+                if (!email) return res.status(400).send({ error: 'Email is required' });
+
+                const user = await db.collection('users').findOne({ email });
+                if (!user) return res.status(404).send({ error: 'User not found' });
+
+                res.send(user);
+            } catch (err) {
+                console.error('Error fetching user info:', err);
+                res.status(500).send({ error: 'Internal Server Error' });
+            }
+        });
+
 
         // PATCH Update user role
         app.patch("/users/:id", verifyFBToken, verifyAdmin, async (req, res) => {
@@ -204,8 +219,25 @@ async function run() {
 
         const productsCollection = db.collection('products');
         // Add Product (Create)
-        app.post('/products', async (req, res) => {
+        app.post('/products', verifyFBToken, async (req, res) => {
             try {
+                const { owner } = req.body;
+                if (!owner?.email) return res.status(400).send({ error: 'Owner email is required' });
+
+                // Check user subscription status
+                const user = await userCollection.findOne({ email: owner.email });
+                const isSubscribed = user?.isSubscribed;
+
+                // Count how many products this user already added
+                const productCount = await productsCollection.countDocuments({ 'owner.email': owner.email });
+
+                // If not subscribed and already posted a product
+                if (!isSubscribed && productCount >= 1) {
+                    return res.status(403).json({
+                        error: 'Please subscribe to add more.'
+                    });
+                }
+
                 const product = {
                     ...req.body,
                     createdAt: new Date(),
@@ -478,7 +510,7 @@ async function run() {
         //Coupon Collections
         const coupons = db.collection('coupons');
         // Add new coupon
-        app.post('/coupons',verifyFBToken,verifyAdmin, async (req, res) => {
+        app.post('/coupons', verifyFBToken, verifyAdmin, async (req, res) => {
             const coupon = req.body;
             try {
                 const result = await coupons.insertOne({
@@ -492,7 +524,7 @@ async function run() {
         });
 
         // Get all coupons
-        app.get('/coupons',verifyFBToken,verifyAdmin, async (req, res) => {
+        app.get('/coupons', verifyFBToken, verifyAdmin, async (req, res) => {
             try {
                 const allCoupons = await coupons.find().sort({ createdAt: -1 }).toArray();
                 res.json(allCoupons);
@@ -502,7 +534,7 @@ async function run() {
         });
 
         // update coupons
-        app.put('/coupons/:id',verifyFBToken,verifyAdmin, async (req, res) => {
+        app.put('/coupons/:id', verifyFBToken, verifyAdmin, async (req, res) => {
             const { id } = req.params;
             const updatedData = req.body;
 
@@ -518,7 +550,7 @@ async function run() {
         });
 
         // DELETE coupons
-        app.delete('/coupons/:id',verifyFBToken,verifyAdmin, async (req, res) => {
+        app.delete('/coupons/:id', verifyFBToken, verifyAdmin, async (req, res) => {
             const { id } = req.params;
 
             try {
@@ -531,7 +563,7 @@ async function run() {
 
         // GET all non-expired coupons
         app.get('/coupons/valid-coupons', async (req, res) => {
-            const currentDate = new Date().toISOString().split("T")[0]; 
+            const currentDate = new Date().toISOString().split("T")[0];
             try {
                 const coupons = await db.collection('coupons').find({
                     expiry: { $gte: currentDate }
