@@ -593,6 +593,31 @@ async function run() {
             }
         });
 
+
+        //Get admin stated to show data in admin statistics page
+        app.get("/admin-stats",verifyFBToken,verifyAdmin, async (req, res) => {
+            try {
+                const [totalUsers, totalProducts, acceptedProducts, pendingProducts, totalReviews] = await Promise.all([
+                    userCollection.countDocuments(),
+                    productsCollection.countDocuments(),
+                    productsCollection.countDocuments({ status: "accepted" }),
+                    productsCollection.countDocuments({ status: "pending" }),
+                    reviewsCollection.countDocuments()
+                ]);
+
+                res.send({
+                    totalUsers,
+                    totalProducts,
+                    acceptedProducts,
+                    pendingProducts,
+                    totalReviews
+                });
+            } catch (error) {
+                console.error("Error fetching admin stats:", error);
+                res.status(500).send({ error: "Failed to fetch admin statistics" });
+            }
+        });
+
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. Successfully connected to MongoDB!");
