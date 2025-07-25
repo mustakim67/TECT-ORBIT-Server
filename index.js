@@ -33,7 +33,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
     try {
-        await client.connect(); // Connect to MongoDB before handling requests
+        // await client.connect(); // Connect to MongoDB before handling requests
         const db = client.db('techOrbit');
         const userCollection = db.collection('users');
 
@@ -655,8 +655,8 @@ async function run() {
 
 
         // Ping DB to confirm connection
-        await client.db("admin").command({ ping: 1 });
-        console.log("Pinged your deployment. Successfully connected to MongoDB!");
+        // await client.db("admin").command({ ping: 1 });
+        // console.log("Pinged your deployment. Successfully connected to MongoDB!");
     } catch (err) {
         console.error('MongoDB connection error:', err);
     }
