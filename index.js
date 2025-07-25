@@ -595,7 +595,7 @@ async function run() {
 
 
         //Get admin stated to show data in admin statistics page
-        app.get("/admin-stats",verifyFBToken,verifyAdmin, async (req, res) => {
+        app.get("/admin-stats", verifyFBToken, verifyAdmin, async (req, res) => {
             try {
                 const [totalUsers, totalProducts, acceptedProducts, pendingProducts, totalReviews] = await Promise.all([
                     userCollection.countDocuments(),
@@ -617,6 +617,42 @@ async function run() {
                 res.status(500).send({ error: "Failed to fetch admin statistics" });
             }
         });
+        app.get('/users/top-contributors', async (req, res) => {
+            try {
+                const users = await db.collection('users').find().toArray();
+
+                const contributors = [];
+                for (const user of users) {
+                    const productCount = await db.collection('products').countDocuments({
+                        'owner.email': user.email
+                    });
+
+                    if (productCount > 0) {
+                        const latestProduct = await db.collection('products').findOne(
+                            { 'owner.email': user.email },
+                            { sort: { createdAt: -1 } }
+                        );
+
+                        contributors.push({
+                            name: user.name,
+                            email: user.email,
+                            image: latestProduct?.owner?.photo || '',
+                            count: productCount
+                        });
+                    }
+                }
+
+                // Sort by product count
+                const topContributors = contributors.sort((a, b) => b.count - a.count).slice(0, 7);
+
+                res.send(topContributors);
+            } catch (error) {
+                console.error('Error fetching top contributors:', error);
+                res.status(500).send({ message: 'Something went wrong' });
+            }
+        });
+
+
 
         // Ping DB to confirm connection
         await client.db("admin").command({ ping: 1 });
