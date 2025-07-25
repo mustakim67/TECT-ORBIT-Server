@@ -502,7 +502,7 @@ async function run() {
 
         const reportsCollection = db.collection("reports");
         //post reports in reports colelctions
-        app.post("/reports", verifyFBToken, verifyModerator, async (req, res) => {
+        app.post("/reports", verifyFBToken, async (req, res) => {
             const report = req.body;
             const result = await reportsCollection.insertOne({ ...report, reportedAt: new Date() });
             res.send(result);
