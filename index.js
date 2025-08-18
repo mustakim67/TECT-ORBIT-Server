@@ -273,15 +273,33 @@ async function run() {
 
 
         // Get All Products - newest first
-        app.get("/products", verifyFBToken, async (req, res) => {
+        app.get("/products/all", verifyFBToken, async (req, res) => {
             try {
-                const products = await productsCollection.find().sort({ createdAt: -1 }).toArray();
-                res.json(products);
+                const { search = "", page = 1, limit = 6, sort = "newest" } = req.query;
+                const skip = (page - 1) * limit;
+
+                const sortOrder = sort === "oldest" ? 1 : -1; 
+
+                const query = search
+                    ? { name: { $regex: search, $options: "i" } }
+                    : {};
+
+                const productsCursor = productsCollection
+                    .find(query)
+                    .sort({ createdAt: sortOrder })
+                    .skip(Number(skip))
+                    .limit(Number(limit));
+
+                const products = await productsCursor.toArray();
+                const total = await productsCollection.countDocuments(query);
+
+                res.json({ products, total });
             } catch (error) {
                 console.error("Failed to fetch products:", error);
                 res.status(500).json({ error: "Failed to fetch products" });
             }
         });
+
 
         // Get all products for a user
         app.get('/products/user/:email', verifyFBToken, async (req, res) => {
